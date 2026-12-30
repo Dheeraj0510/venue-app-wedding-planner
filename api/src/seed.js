@@ -4,6 +4,8 @@ const { z } = require("zod");
 const connectToDatabase = require("./config/db");
 const User = require("./models/User");
 const Category = require("./models/Category");
+const EventType = require("./models/EventType");
+const DEFAULT_EVENT_TYPES = require("./data/defaultEventTypes");
 
 const DEFAULT_CATEGORIES = [
   { name: "Marriage Hall", slug: "marriage-hall", icon: "Building2", active: true },
@@ -28,6 +30,17 @@ async function seedCategories() {
     );
   }
   console.log("Default categories seeded.");
+}
+
+async function seedEventTypes() {
+  for (const eventType of DEFAULT_EVENT_TYPES) {
+    await EventType.updateOne(
+      { slug: eventType.slug },
+      { $setOnInsert: { ...eventType, active: true } },
+      { upsert: true }
+    );
+  }
+  console.log("Default event types seeded.");
 }
 
 async function seedAdmin() {
@@ -61,6 +74,7 @@ async function seedAdmin() {
 async function runSeed() {
   await connectToDatabase();
   await seedCategories();
+  await seedEventTypes();
   await seedAdmin();
 }
 

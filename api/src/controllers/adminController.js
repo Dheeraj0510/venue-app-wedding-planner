@@ -4,6 +4,7 @@ const Hall = require("../models/Hall");
 const User = require("../models/User");
 const { toSafeUser } = require("../utils/authTokens");
 const { httpError } = require("../utils/venueHelpers");
+const { validateActiveEventTypes } = require("../utils/eventTypeHelpers");
 
 async function listAdminVenues(req, res) {
   const { status } = req.query;
@@ -74,6 +75,8 @@ async function approveVenue(req, res) {
   if (!venue.owner || !venue.owner.isVerified) {
     throw httpError(400, "Owner must be verified before approving this venue.");
   }
+
+  await validateActiveEventTypes(venue.suitableEvents, { required: true });
 
   venue.status = "approved";
   venue.rejectionReason = undefined;

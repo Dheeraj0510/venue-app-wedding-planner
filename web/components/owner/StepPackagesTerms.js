@@ -81,7 +81,7 @@ export default function StepPackagesTerms({
       </div>
 
       <div>
-        <h3 className="font-display text-xl text-ink">Wedding packages</h3>
+        <h3 className="font-display text-xl text-ink">Venue packages</h3>
         <p className="mt-1 text-xs text-muted">
           Optional curated offerings such as per-plate catering, full-day venue buyouts, or decor
           bundles.

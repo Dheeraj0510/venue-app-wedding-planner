@@ -6,6 +6,8 @@ const User = require("./models/User");
 const Category = require("./models/Category");
 const Venue = require("./models/Venue");
 const Hall = require("./models/Hall");
+const EventType = require("./models/EventType");
+const DEFAULT_EVENT_TYPES = require("./data/defaultEventTypes");
 
 const DEFAULT_CATEGORIES = [
   { name: "Marriage Hall", slug: "marriage-hall", icon: "Building2", active: true },
@@ -29,6 +31,7 @@ const DEMO_VENUES = [
     name: "Sahyadri Mandap & Gardens",
     slug: "sahyadri-mandap-gardens-pune",
     category: "marriage-hall",
+    suitableEvents: ["wedding", "reception", "engagement", "banquet"],
     description:
       "A serene teak-pillared marriage hall nestled in Kothrud with shaded mango trees and classic Maharashtrian hospitality.",
     address: "28 Paud Road, Near Karve Statue, Kothrud",
@@ -74,6 +77,7 @@ const DEMO_VENUES = [
     name: "Baner Crest Velvet Banquet",
     slug: "baner-crest-velvet-banquet-pune",
     category: "banquet-hall",
+    suitableEvents: ["wedding", "reception", "party", "birthday", "banquet"],
     description:
       "Glass-walled contemporary ballroom in Baner designed for candlelit sangeet nights and modern receptions.",
     address: "112 High Street, Baner Road, Baner",
@@ -118,6 +122,7 @@ const DEMO_VENUES = [
     name: "Hinjewadi Emerald Greens",
     slug: "hinjewadi-emerald-greens-pune",
     category: "wedding-lawn",
+    suitableEvents: ["wedding", "engagement", "birthday", "party", "baby-shower", "photo-shoot"],
     description:
       "Expansive manicured lawns in Hinjewadi Phase 1 framed by bougainvillea pergolas for starlit pheras.",
     address: "Plot 9, Marunji Link Road, Hinjewadi",
@@ -150,6 +155,7 @@ const DEMO_VENUES = [
     name: "Hadapsar Heritage Courtyard",
     slug: "hadapsar-heritage-courtyard-pune",
     category: "marriage-hall",
+    suitableEvents: ["wedding", "reception", "engagement", "baby-shower"],
     description:
       "Warm stone arches and spacious dining halls in Hadapsar tailored for multi-generational family weddings.",
     address: "45 Magarpatta Main Road, Hadapsar",
@@ -182,6 +188,7 @@ const DEMO_VENUES = [
     name: "Wagholi Golden Meadows",
     slug: "wagholi-golden-meadows-pune",
     category: "wedding-lawn",
+    suitableEvents: ["wedding", "engagement", "birthday", "party"],
     description:
       "Breezy eastern Pune celebration estate featuring wide bridal entryways, water fountains, and open-sky mandap decks.",
     address: "Kesnand Phata, Nagar Road, Wagholi",
@@ -213,6 +220,7 @@ const DEMO_VENUES = [
     name: "Kharadi Riverside Manor",
     slug: "kharadi-riverside-manor-pune",
     category: "banquet-hall",
+    suitableEvents: ["meeting", "conference", "party", "reception", "banquet"],
     description:
       "Refined riverside banquet venue in Kharadi with crystal chandeliers, acoustic paneling, and boutique guest suites.",
     address: "Riverfront Boulevard, EON Free Zone Road, Kharadi",
@@ -251,6 +259,7 @@ const DEMO_VENUES = [
     name: "Pimpri Rajwada Palace Hall",
     slug: "pimpri-rajwada-palace-hall-pune",
     category: "marriage-hall",
+    suitableEvents: ["wedding", "reception", "banquet", "meeting"],
     description:
       "Classic grand marriage hall in Pimpri offering seamless highway access, ample parking, and twin dining halls.",
     address: "Old Mumbai-Pune Highway, Near Empire Estate, Pimpri",
@@ -283,6 +292,7 @@ const DEMO_VENUES = [
     name: "Sinhagad Foothills Farmhouse",
     slug: "sinhagad-foothills-farmhouse-pune",
     category: "farmhouse",
+    suitableEvents: ["birthday", "baby-shower", "party", "engagement", "photo-shoot"],
     description:
       "Intimate hillside farmhouse off Sinhagad Road surrounded by Sahyadri views for haldi mornings and sunset weddings.",
     address: "Khadakwasla Dam Road, Sinhagad Road",
@@ -314,6 +324,7 @@ const DEMO_VENUES = [
     name: "Lonavala Mist Valley Resort",
     slug: "lonavala-mist-valley-resort-lonavala",
     category: "resort",
+    suitableEvents: ["wedding", "reception", "conference", "meeting", "banquet"],
     description:
       "Misty mountain destination wedding resort in Lonavala with 48 cottages, cliffside mandap lawn, and indoor ballroom.",
     address: "Tungarli Lake Road, Lonavala",
@@ -353,6 +364,7 @@ const DEMO_VENUES = [
     name: "Juhu Seafront Pavilion",
     slug: "juhu-seafront-pavilion-mumbai",
     category: "resort",
+    suitableEvents: ["event", "wedding", "reception", "party", "photo-shoot", "engagement"],
     description:
       "Coastal luxury wedding pavilion in Juhu offering Arabian Sea breezes, palm-lined lawns, and opulent indoor salons.",
     address: "Juhu Tara Road, Juhu",
@@ -392,6 +404,7 @@ const DEMO_VENUES = [
     name: "Powai Lakeside Grandeur",
     slug: "powai-lakeside-grandeur-mumbai",
     category: "banquet-hall",
+    suitableEvents: ["conference", "meeting", "banquet", "birthday", "party"],
     description:
       "Upscale lakeside banquet hall in Powai featuring soaring ceilings, warm brass sconces, and seamless metro connectivity.",
     address: "Central Avenue, Hiranandani Gardens, Powai",
@@ -423,6 +436,7 @@ const DEMO_VENUES = [
     name: "Nashik Vineyard Estate",
     slug: "nashik-vineyard-estate-nashik",
     category: "farmhouse",
+    suitableEvents: ["photo-shoot", "engagement", "wedding", "baby-shower", "birthday"],
     description:
       "Sun-drenched vineyard wedding estate on Gangapur Road in Nashik, perfect for intimate twilight ceremonies among the vines.",
     address: "Gangapur-Savargaon Road, Gangapur",
@@ -461,6 +475,14 @@ async function seedDemo() {
   }
 
   await connectToDatabase();
+
+  for (const eventType of DEFAULT_EVENT_TYPES) {
+    await EventType.updateOne(
+      { slug: eventType.slug },
+      { $setOnInsert: { ...eventType, active: true } },
+      { upsert: true }
+    );
+  }
 
   for (const cat of DEFAULT_CATEGORIES) {
     await Category.updateOne({ slug: cat.slug }, { $set: cat }, { upsert: true });

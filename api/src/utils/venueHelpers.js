@@ -105,6 +105,9 @@ function validateVenueForSubmission(venue, halls) {
   if (!hasPhoto) missing.push("at least one photo");
 
   if (!venue.terms || !venue.terms.trim()) missing.push("terms and conditions");
+  if (!Array.isArray(venue.suitableEvents) || venue.suitableEvents.length === 0) {
+    missing.push("at least one event type");
+  }
 
   if (missing.length > 0) {
     throw httpError(

@@ -1,6 +1,7 @@
 const Enquiry = require("../models/Enquiry");
 const Hall = require("../models/Hall");
 const Venue = require("../models/Venue");
+const EventType = require("../models/EventType");
 const AvailabilityBlock = require("../models/AvailabilityBlock");
 const { httpError } = require("../utils/venueHelpers");
 const { activeBlockFilter, isHallFreeForSlot } = require("../utils/availabilityHelpers");
@@ -88,6 +89,12 @@ function pagination(page, limit, total) {
 
 async function createEnquiry(req, res) {
   const { venueId, hallId, eventDate, slot, guestCount, eventType, budget, message } = req.body;
+  if (
+    eventType !== "other" &&
+    !(await EventType.exists({ slug: eventType, active: true }))
+  ) {
+    throw httpError(400, "eventType must be an active event type slug.");
+  }
   const requestedDate = parseYmd(eventDate);
   const today = getTodayIndiaYmd();
   const maxDate = getMaxBookingDateYmd();

@@ -13,7 +13,11 @@ const createEnquirySchema = z.object({
   eventDate: eventDateSchema,
   slot: z.enum(["full", "day", "evening"]),
   guestCount: z.number().int().min(1),
-  eventType: z.enum(["wedding", "reception", "engagement", "other"]),
+  eventType: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*|other)$/, "eventType must be an active event type slug."),
   budget: z.number().finite().min(0).optional(),
   message: z.string().trim().min(1).max(1000)
 }).strict();

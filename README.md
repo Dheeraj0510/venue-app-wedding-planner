@@ -1,6 +1,6 @@
 # VenueApp
 
-VenueApp is a two-sided wedding venue marketplace. This first module provides
+VenueApp is a two-sided event venue marketplace. This first module provides
 the monorepo foundation, MongoDB models, cookie-based authentication, and
 minimal login and registration pages.
 
@@ -44,6 +44,23 @@ Create the initial admin account after configuring `ADMIN_NAME`,
 ```powershell
 npm run seed
 ```
+
+## Event types
+
+The API seed commands create the editable event type records. When upgrading an
+existing database, run the idempotent migration from the repository root:
+
+```powershell
+npm run migrate:event-types
+```
+
+The migration assigns existing venues without event types to Wedding,
+Reception, and Engagement. Use `npm run seed:demo` to create the demo venues,
+which cover social, business, and photography bookings as well.
+
+Public event type counts are available at `GET /api/event-types`; event-specific
+venue listings are available at `GET /api/event-types/:slug/venues`. Admins can
+manage event types from the Event types view on `/admin`.
 
 ## Manual authentication checklist
 

@@ -43,6 +43,11 @@ const createVenueSchema = z.object({
   location: venueLocationInputSchema.optional(),
   maxCapacity: z.number().int().min(1, "Max capacity must be at least 1.").max(100000).optional(),
   amenities: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
+  suitableEvents: z
+    .array(z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/))
+    .max(20)
+    .refine((events) => new Set(events).size === events.length, "Event types must not be repeated.")
+    .optional(),
   indoorOutdoor: z.enum(["indoor", "outdoor", "both"]).optional(),
   packages: z.array(packageSchema).max(20).optional(),
   terms: z.string().trim().max(5000).optional(),
@@ -136,6 +141,22 @@ function isValidCalendarDate(dateStr) {
 
 const searchVenuesQuerySchema = z
   .object({
+    eventType: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .trim()
+        .max(500, "eventType must be 500 characters or fewer.")
+        .transform((value) => value.split(",").map((slug) => slug.trim().toLowerCase()))
+        .refine(
+          (slugs) =>
+            slugs.length > 0 &&
+            slugs.every((slug) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) &&
+            new Set(slugs).size === slugs.length,
+          "eventType must contain unique valid slugs separated by commas."
+        )
+        .optional()
+    ),
     lat: optionalLatSchema,
     lng: optionalLngSchema,
     radiusKm: z.preprocess(
@@ -235,6 +256,41 @@ const searchVenuesQuerySchema = z
     { message: "minPrice cannot be greater than maxPrice." }
   );
 
+const eventTypeAreaQuerySchema = z
+  .object({
+    lat: optionalLatSchema,
+    lng: optionalLngSchema,
+    radiusKm: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number({ invalid_type_error: "radiusKm must be a valid number." })
+        .finite()
+        .positive("radiusKm must be greater than 0.")
+        .transform((val) => Math.min(200, val))
+        .default(50)
+    ),
+    city: z.preprocess(emptyToUndefined, z.string().trim().max(100).optional())
+  })
+  .refine(
+    (data) => (data.lat === undefined) === (data.lng === undefined),
+    { message: "Both lat and lng must be provided together." }
+  );
+
+const eventTypeVenuesQuerySchema = eventTypeAreaQuerySchema.extend({
+  sort: z.preprocess(
+    emptyToUndefined,
+    z.enum(["distance", "price", "featured"]).optional()
+  ),
+  page: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).default(1)
+  ),
+  limit: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).transform((val) => Math.min(50, val)).default(12)
+  )
+});
+
 const publicVenueQuerySchema = z
   .object({
     lat: optionalLatSchema,
@@ -279,6 +335,8 @@ module.exports = {
   verifyUserSchema,
   adminVenuesQuerySchema,
   searchVenuesQuerySchema,
+  eventTypeAreaQuerySchema,
+  eventTypeVenuesQuerySchema,
   publicVenueQuerySchema,
   monthQuerySchema,
   updateAvailabilitySchema

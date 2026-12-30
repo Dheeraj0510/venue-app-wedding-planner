@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import AuthGuard from "../../components/AuthGuard";
 import AdminReviewDrawer from "../../components/admin/AdminReviewDrawer";
+import EventTypesPanel from "./EventTypesPanel";
 import { apiRequest } from "../../lib/api";
 import { formatCategoryLabel, formatINR, STATUS_META } from "../../lib/constants";
 
@@ -27,6 +28,7 @@ const FILTER_TABS = [
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState("pending");
+  const [activeView, setActiveView] = useState("venues");
   const [venues, setVenues] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedDetail, setSelectedDetail] = useState(null);
@@ -152,33 +154,55 @@ export default function AdminDashboardPage() {
                 Curation & Trust
               </p>
               <h1 className="mt-3 font-display text-4xl text-emerald sm:text-5xl">
-                Venue review queue.
+                {activeView === "venues" ? "Venue review queue." : "Event type catalogue."}
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
-                Verify venue owners, inspect halls and photography, and approve curated spaces
-                for couples to discover.
+                {activeView === "venues"
+                  ? "Verify venue owners, inspect halls and photography, and approve curated spaces for guests to discover."
+                  : "Rename, reorder, and manage the event types guests use to find venues."}
               </p>
             </div>
 
-            <div className="inline-flex rounded-2xl border border-[#E5E0D5] bg-white p-1">
-              {FILTER_TABS.map((tab) => (
-                <button
-                  key={tab.value}
-                  type="button"
-                  onClick={() => setStatusFilter(tab.value)}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                    statusFilter === tab.value
-                      ? "bg-emerald text-white"
-                      : "text-muted hover:text-ink"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="flex flex-col items-end gap-3">
+              <div className="inline-flex rounded-2xl border border-[#E5E0D5] bg-white p-1">
+                {[
+                  { value: "venues", label: "Venue reviews" },
+                  { value: "event-types", label: "Event types" }
+                ].map((tab) => (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => setActiveView(tab.value)}
+                    className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                      activeView === tab.value ? "bg-emerald text-white" : "text-muted hover:text-ink"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              {activeView === "venues" && (
+                <div className="inline-flex rounded-2xl border border-[#E5E0D5] bg-white p-1">
+                  {FILTER_TABS.map((tab) => (
+                    <button
+                      key={tab.value}
+                      type="button"
+                      onClick={() => setStatusFilter(tab.value)}
+                      className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                        statusFilter === tab.value
+                          ? "bg-emerald text-white"
+                          : "text-muted hover:text-ink"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
 
-          {error && (
+          {activeView === "venues" && error && (
             <p
               role="alert"
               className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
@@ -187,7 +211,9 @@ export default function AdminDashboardPage() {
             </p>
           )}
 
-          {loading ? (
+          {activeView === "event-types" ? (
+            <EventTypesPanel />
+          ) : loading ? (
             <div className="space-y-3">
               {[0, 1, 2].map((idx) => (
                 <div

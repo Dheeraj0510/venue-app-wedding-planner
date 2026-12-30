@@ -64,6 +64,17 @@ const venueSchema = new mongoose.Schema(
     },
     maxCapacity: { type: Number, min: 1 },
     amenities: [{ type: String, trim: true }],
+    suitableEvents: {
+      type: [{ type: String, trim: true, lowercase: true }],
+      default: [],
+      validate: {
+        validator: (events) =>
+          Array.isArray(events) &&
+          new Set(events).size === events.length &&
+          events.every((event) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(event)),
+        message: "Suitable event types must be unique valid event type slugs."
+      }
+    },
     indoorOutdoor: { type: String, enum: ["indoor", "outdoor", "both"] },
     media: [mediaSchema],
     packages: [packageSchema],
@@ -84,6 +95,7 @@ const venueSchema = new mongoose.Schema(
 
 venueSchema.index({ location: "2dsphere" });
 venueSchema.index({ status: 1, city: 1 });
+venueSchema.index({ status: 1, suitableEvents: 1 });
 venueSchema.index({ status: 1, priceMin: 1, maxCapacity: 1 });
 venueSchema.index({ status: 1, category: 1, pincode: 1 });
 venueSchema.index({ status: 1, isFeatured: -1 });

@@ -32,7 +32,7 @@ const STEPS = [
   { id: 1, title: "Basics", subtitle: "Name, category & story" },
   { id: 2, title: "Location", subtitle: "Address, PIN & coordinates" },
   { id: 3, title: "Capacity & Halls", subtitle: "Spaces & guest limits" },
-  { id: 4, title: "Amenities", subtitle: "Indoor/outdoor & comforts" },
+  { id: 4, title: "Amenities", subtitle: "Event types, indoor/outdoor & comforts" },
   { id: 5, title: "Photos & Videos", subtitle: "Gallery & cover photo" },
   { id: 6, title: "Packages & Terms", subtitle: "Pricing & house rules" },
   { id: 7, title: "Review & Submit", subtitle: "Final readiness check" }
@@ -51,6 +51,7 @@ const INITIAL_FORM = {
   maxCapacity: "",
   indoorOutdoor: "both",
   amenities: [],
+  suitableEvents: [],
   packages: [],
   terms: "",
   cancellationPolicy: ""
@@ -70,6 +71,7 @@ export default function VenueWizard({ initialVenueId = null }) {
     rejectionReason: ""
   });
   const [categories, setCategories] = useState([]);
+  const [eventTypes, setEventTypes] = useState([]);
   const [customAmenity, setCustomAmenity] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [bannerError, setBannerError] = useState("");
@@ -87,6 +89,10 @@ export default function VenueWizard({ initialVenueId = null }) {
         if (!active) return;
         const cats = catRes.categories || [];
         setCategories(cats);
+        const eventTypeRes = await apiRequest("/event-types");
+        if (!active) return;
+        const activeEventTypes = eventTypeRes.data?.eventTypes || [];
+        setEventTypes(activeEventTypes);
 
         if (initialVenueId) {
           const venueRes = await apiRequest(`/venues/mine/${initialVenueId}`);
@@ -107,6 +113,9 @@ export default function VenueWizard({ initialVenueId = null }) {
             maxCapacity: v.maxCapacity ? String(v.maxCapacity) : "",
             indoorOutdoor: v.indoorOutdoor || "both",
             amenities: v.amenities || [],
+            suitableEvents: (v.suitableEvents || []).filter((slug) =>
+              activeEventTypes.some((eventType) => eventType.slug === slug)
+            ),
             packages: v.packages || [],
             terms: v.terms || "",
             cancellationPolicy: v.cancellationPolicy || ""
@@ -197,6 +206,10 @@ export default function VenueWizard({ initialVenueId = null }) {
       }
     }
 
+    if (targetStep === 4 && form.suitableEvents.length === 0) {
+      errors.suitableEvents = "Choose at least one event type this venue can host.";
+    }
+
     if (targetStep === 6) {
       if (!form.terms.trim()) {
         errors.terms = "Please add your venue terms and house rules before continuing.";
@@ -233,7 +246,8 @@ export default function VenueWizard({ initialVenueId = null }) {
     if (currentStep === 4) {
       return {
         indoorOutdoor: form.indoorOutdoor,
-        amenities: form.amenities
+        amenities: form.amenities,
+        suitableEvents: form.suitableEvents
       };
     }
 
@@ -330,6 +344,16 @@ export default function VenueWizard({ initialVenueId = null }) {
     });
   }
 
+  function toggleSuitableEvent(slug) {
+    const selected = form.suitableEvents.includes(slug);
+    updateField(
+      "suitableEvents",
+      selected
+        ? form.suitableEvents.filter((item) => item !== slug)
+        : [...form.suitableEvents, slug]
+    );
+  }
+
   function addCustomAmenity() {
     const trimmed = customAmenity.trim();
     if (!trimmed) return;
@@ -384,6 +408,11 @@ export default function VenueWizard({ initialVenueId = null }) {
       label: "At least one hall or wedding lawn",
       ok: halls.length >= 1,
       goStep: 3
+    },
+    {
+      label: "At least one event type",
+      ok: form.suitableEvents.length > 0,
+      goStep: 4
     },
     {
       label: "At least one uploaded photo",
@@ -722,6 +751,41 @@ export default function VenueWizard({ initialVenueId = null }) {
                 {step === 4 && (
                   <div className="space-y-7">
                     <div>
+                      <span className="mb-1 block text-xs font-semibold text-ink">
+                        Event types <span className="text-red-700">*</span>
+                      </span>
+                      <p className="mb-3 text-xs text-muted">
+                        What can guests book this venue for?
+                      </p>
+                      <div className="flex flex-wrap gap-2.5">
+                        {eventTypes.map((eventType) => {
+                          const active = form.suitableEvents.includes(eventType.slug);
+                          return (
+                            <button
+                              key={eventType.slug}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => toggleSuitableEvent(eventType.slug)}
+                              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition ${
+                                active
+                                  ? "border-emerald bg-emerald-pale text-emerald"
+                                  : "border-[#DFDBD0] bg-white text-muted hover:border-emerald/50 hover:text-ink"
+                              }`}
+                            >
+                              {active && <Check size={13} />}
+                              {eventType.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {fieldErrors.suitableEvents && (
+                        <p role="alert" className="mt-2 text-xs text-red-700">
+                          {fieldErrors.suitableEvents}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
                       <span className="mb-2.5 block text-xs font-semibold text-ink">
                         Space setting
                       </span>
@@ -859,6 +923,29 @@ export default function VenueWizard({ initialVenueId = null }) {
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="rounded-2xl border border-[#ECE8DD] p-5">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
+                          Event types
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {form.suitableEvents.length > 0 ? (
+                            form.suitableEvents.map((slug) => {
+                              const eventType = eventTypes.find((item) => item.slug === slug);
+                              return (
+                                <span
+                                  key={slug}
+                                  className="rounded-full border border-[#C7DBD0] bg-[#EEF5F1] px-3 py-1 text-[11px] font-medium text-emerald"
+                                >
+                                  {eventType?.name || slug}
+                                </span>
+                              );
+                            })
+                          ) : (
+                            <p className="text-xs text-muted">Choose at least one event type.</p>
+                          )}
+                        </div>
+                      </div>
+
                       <div className="rounded-2xl border border-[#ECE8DD] p-5">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
                           Basics & Location

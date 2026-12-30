@@ -19,11 +19,7 @@ const enquirySchema = new mongoose.Schema(
     eventDate: { type: Date, required: true },
     slot: { type: String, enum: ["full", "day", "evening"], required: true },
     guestCount: { type: Number, required: true, min: 1 },
-    eventType: {
-      type: String,
-      enum: ["wedding", "reception", "engagement", "other"],
-      required: true
-    },
+    eventType: { type: String, required: true, trim: true, lowercase: true },
     budget: { type: Number, min: 0 },
     message: { type: String, required: true, maxlength: 1000 },
     status: {

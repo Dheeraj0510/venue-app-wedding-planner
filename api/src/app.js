@@ -5,6 +5,7 @@ const helmet = require("helmet");
 const env = require("./config/env");
 const authRoutes = require("./routes/authRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
+const eventTypeRoutes = require("./routes/eventTypeRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
 const venueRoutes = require("./routes/venueRoutes");
 const hallAvailabilityRoutes = require("./routes/hallAvailabilityRoutes");
@@ -26,6 +27,7 @@ app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);
+app.use("/api/event-types", eventTypeRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/venues", venueRoutes);
 app.use("/api/halls", hallAvailabilityRoutes);

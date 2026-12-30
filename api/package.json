@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "seed": "node src/seed.js",
     "seed:demo": "node src/seedDemo.js",
+    "migrate:event-types": "node src/scripts/migrateEventTypes.js",
     "expire:enquiries": "node src/scripts/expireEnquiries.js"
   },
   "dependencies": {

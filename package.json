@@ -9,6 +9,7 @@
     "dev:api": "npm run dev --workspace api",
     "dev:web": "npm run dev --workspace web",
     "seed": "npm run seed --workspace api",
-    "seed:demo": "npm run seed:demo --workspace api"
+    "seed:demo": "npm run seed:demo --workspace api",
+    "migrate:event-types": "npm run migrate:event-types --workspace api"
   }
 }

@@ -81,7 +81,7 @@ export default function OwnerDashboardPage() {
                 {user?.name ? `Welcome back, ${user.name.split(" ")[0]}.` : "Your celebration spaces."}
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
-                Curate your halls, lawns, photography, and wedding packages. Submit drafts whenever
+                Curate your halls, lawns, photography, and event packages. Submit drafts whenever
                 every detail feels right.
               </p>
             </div>
@@ -222,6 +222,20 @@ export default function OwnerDashboardPage() {
                               ? `${venue.city}, ${venue.state}`
                               : "Location not added yet"}
                           </p>
+
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {(venue.suitableEventTypes || []).map((eventType) => (
+                              <span
+                                key={eventType.slug}
+                                className="rounded-full border border-[#C7DBD0] bg-[#EEF5F1] px-2.5 py-1 text-[10px] font-medium text-emerald"
+                              >
+                                {eventType.name}
+                              </span>
+                            ))}
+                            {(!venue.suitableEventTypes || venue.suitableEventTypes.length === 0) && (
+                              <span className="text-[11px] text-muted">No event types selected</span>
+                            )}
+                          </div>
 
                           <div className="mt-5 grid grid-cols-3 gap-3 rounded-2xl bg-[#FAF8F3] px-4 py-3 text-xs">
                             <div>

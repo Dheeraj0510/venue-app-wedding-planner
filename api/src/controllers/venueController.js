@@ -1,5 +1,6 @@
 const Venue = require("../models/Venue");
 const Hall = require("../models/Hall");
+const EventType = require("../models/EventType");
 const {
   httpError,
   generateUniqueSlug,
@@ -16,6 +17,7 @@ const {
   runGeoVenueSearch,
   runTextVenueSearch
 } = require("../utils/venueSearch");
+const { validateActiveEventTypes } = require("../utils/eventTypeHelpers");
 
 function extractCoordinates(body) {
   if (Array.isArray(body.coordinates)) {
@@ -42,6 +44,7 @@ async function createVenue(req, res) {
     pincode,
     maxCapacity,
     amenities,
+    suitableEvents,
     indoorOutdoor,
     packages,
     terms,
@@ -51,6 +54,9 @@ async function createVenue(req, res) {
   const coordinates = extractCoordinates(req.body);
   const slug = await generateUniqueSlug(name, city);
   const priceMin = await computeVenuePriceMin(null, packages);
+  if (suitableEvents !== undefined) {
+    await validateActiveEventTypes(suitableEvents);
+  }
 
   const venue = await Venue.create({
     owner: req.user._id,
@@ -65,6 +71,7 @@ async function createVenue(req, res) {
     location: coordinates ? { type: "Point", coordinates } : undefined,
     maxCapacity,
     amenities: amenities || [],
+    suitableEvents: suitableEvents || [],
     indoorOutdoor,
     packages: packages || [],
     terms,
@@ -83,6 +90,11 @@ async function listMyVenues(req, res) {
   const halls = await Hall.find({ venue: { $in: venueIds } })
     .select("venue name type capacity price isAC")
     .lean();
+  const eventSlugs = [...new Set(venues.flatMap((venue) => venue.suitableEvents || []))];
+  const eventTypes = await EventType.find({ slug: { $in: eventSlugs } })
+    .select("name slug icon")
+    .lean();
+  const eventTypesBySlug = new Map(eventTypes.map((eventType) => [eventType.slug, eventType]));
 
   const hallsByVenue = new Map();
   for (const hall of halls) {
@@ -97,6 +109,14 @@ async function listMyVenues(req, res) {
     const venueHalls = hallsByVenue.get(String(venue._id)) || [];
     return {
       ...venue,
+      suitableEventTypes: (venue.suitableEvents || [])
+        .map((slug) => {
+          const eventType = eventTypesBySlug.get(slug);
+          return eventType
+            ? { slug: eventType.slug, name: eventType.name, icon: eventType.icon }
+            : null;
+        })
+        .filter(Boolean),
       hallsCount: venueHalls.length,
       halls: venueHalls
     };
@@ -126,6 +146,7 @@ async function updateVenue(req, res) {
     "pincode",
     "maxCapacity",
     "amenities",
+    "suitableEvents",
     "indoorOutdoor",
     "packages",
     "terms",
@@ -143,6 +164,10 @@ async function updateVenue(req, res) {
       }
       venue[field] = req.body[field];
     }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(req.body, "suitableEvents")) {
+    await validateActiveEventTypes(req.body.suitableEvents);
   }
 
   if (coordinates) {
@@ -178,6 +203,7 @@ async function submitVenue(req, res) {
   }
 
   const halls = await Hall.find({ venue: venue._id }).sort({ createdAt: 1 });
+  await validateActiveEventTypes(venue.suitableEvents, { required: true });
   validateVenueForSubmission(venue, halls);
 
   venue.status = "pending";
@@ -189,10 +215,24 @@ async function submitVenue(req, res) {
 
 async function searchVenues(req, res) {
   const params = req.query;
+  if (params.eventType?.length) {
+    const activeEventTypes = await EventType.find({
+      slug: { $in: params.eventType },
+      active: true
+    })
+      .select("slug")
+      .lean();
+    if (activeEventTypes.length !== params.eventType.length) {
+      throw httpError(400, "eventType must contain only active event type slugs.");
+    }
+  }
   const excludedVenueIds = params.date
     ? await getBlockedVenueIdsForDate(params.date, params.slot)
     : [];
   const matchQuery = buildApprovedSearchQuery(params, excludedVenueIds);
+  if (params.eventType?.length) {
+    matchQuery.suitableEvents = { $in: params.eventType };
+  }
 
   const hasCoords = params.lat !== undefined && params.lng !== undefined;
   const data = hasCoords
@@ -234,9 +274,24 @@ async function getPublicVenueBySlug(req, res) {
       : null;
 
   const halls = await Hall.find({ venue: venue._id }).sort({ price: 1, capacity: 1 }).lean();
+  const eventTypes = await EventType.find({ slug: { $in: venue.suitableEvents || [] } })
+    .select("name slug icon")
+    .lean();
+  const eventTypesBySlug = new Map(eventTypes.map((eventType) => [eventType.slug, eventType]));
   return res.json({
     success: true,
-    venue: { ...venue, distanceKm },
+    venue: {
+      ...venue,
+      suitableEvents: (venue.suitableEvents || [])
+        .map((eventSlug) => {
+          const eventType = eventTypesBySlug.get(eventSlug);
+          return eventType
+            ? { slug: eventType.slug, name: eventType.name, icon: eventType.icon }
+            : null;
+        })
+        .filter(Boolean),
+      distanceKm
+    },
     halls,
     distanceKm
   });
