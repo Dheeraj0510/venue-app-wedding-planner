@@ -21,6 +21,13 @@ const registerBody = z.object({
   phone: z.string().trim().max(30).optional(),
   role: z.enum(["customer", "owner"]).default("customer")
 }).strict();
+
+const updateProfileBody = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  phone: z.string().trim().max(30).optional()
+}).strict().refine((data) => data.name !== undefined || data.phone !== undefined, {
+  message: "At least one field (name or phone) must be provided."
+});
 const loginBody = z.object({
   email: z.string().trim().email().max(254).transform((email) => email.toLowerCase()),
   password: z.string().min(1).max(72).refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
@@ -33,5 +40,6 @@ router.post("/login", loginRateLimit, validate(loginBody), asyncHandler(authCont
 router.post("/logout", validate(emptyBody), asyncHandler(authController.logout));
 router.post("/refresh", validate(emptyBody), asyncHandler(authController.refresh));
 router.get("/me", requireAuth, asyncHandler(authController.me));
+router.patch("/me", requireAuth, validate(updateProfileBody), asyncHandler(authController.updateProfile));
 
 module.exports = router;

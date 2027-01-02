@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatCategoryLabel, formatINR } from "../../lib/constants";
 import { useShortlist } from "../../lib/shortlist";
+import { EventChips } from "./EventChips";
 
 const STATUS_CONFIG = {
   available: {
@@ -184,6 +185,12 @@ export default function VenueCard({
               </span>
             )}
           </div>
+
+          {venue.suitableEvents && venue.suitableEvents.length > 0 && (
+            <div className="mt-3">
+              <EventChips suitableEvents={venue.suitableEvents} maxChips={2} />
+            </div>
+          )}
         </div>
 
         <div className="mt-5 flex items-center justify-between border-t border-[#F0EDE5] pt-3.5">

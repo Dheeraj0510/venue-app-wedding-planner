@@ -23,6 +23,7 @@ import PublicFooter from "@/components/venues/PublicFooter";
 import AvailabilityCalendar from "@/components/venues/AvailabilityCalendar";
 import SlotSelector from "@/components/venues/SlotSelector";
 import EnquiryModal from "@/components/venues/EnquiryModal";
+import { EventChips } from "@/components/venues/EventChips";
 import { getVenueBySlug } from "@/lib/venuesApi";
 import { formatCategoryLabel, formatINR, PRICE_TYPES } from "@/lib/constants";
 import { useShortlist } from "@/lib/shortlist";
@@ -51,6 +52,17 @@ export default function VenueDetailPage() {
   const slug = params.slug;
 
   const { isSaved, isCompared, toggleSave, toggleCompare } = useShortlist();
+
+  // Extract location params from URL for event type API
+  const locationParams = {
+    city: searchParams.get("city") || "",
+    lat: searchParams.get("lat") || null,
+    lng: searchParams.get("lng") || null,
+    radiusKm: searchParams.get("radiusKm") || null
+  };
+
+  // Default event type from URL (e.g., from /events/wedding link)
+  const defaultEventType = searchParams.get("eventType") || "";
 
   const [venue, setVenue] = useState(null);
   const [halls, setHalls] = useState([]);
@@ -259,6 +271,11 @@ export default function VenueDetailPage() {
                 {venue.address ? `${venue.address}, ` : ""}
                 {venue.city}, {venue.state} {venue.pincode ? `— ${venue.pincode}` : ""}
               </p>
+              {venue.suitableEvents && venue.suitableEvents.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <EventChips suitableEvents={venue.suitableEvents} maxChips={5} showMore={true} />
+                </div>
+              )}
               <p className="mt-4 whitespace-pre-line text-sm leading-7 text-ink/85">
                 {venue.description}
               </p>
@@ -461,6 +478,8 @@ export default function VenueDetailPage() {
         halls={halls}
         selectedDate={selectedDate}
         selectedSlot={selectedSlot}
+        locationParams={locationParams}
+        defaultEventType={defaultEventType}
       />
 
       <PublicFooter />

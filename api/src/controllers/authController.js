@@ -104,4 +104,14 @@ function me(req, res) {
   return res.json({ success: true, user: toSafeUser(req.user) });
 }
 
-module.exports = { register, login, refresh, logout, me };
+async function updateProfile(req, res) {
+  const { name, phone } = req.body;
+  const user = await User.findByIdAndUpdate(
+    req.user._id,
+    { $set: { ...(name ? { name } : {}), ...(phone !== undefined ? { phone } : {}) } },
+    { new: true, runValidators: true }
+  );
+  return res.json({ success: true, user: toSafeUser(user) });
+}
+
+module.exports = { register, login, refresh, logout, me, updateProfile };

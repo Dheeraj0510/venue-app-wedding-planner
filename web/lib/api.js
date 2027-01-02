@@ -56,6 +56,13 @@ export async function getCurrentUser() {
   return apiRequest("/auth/me");
 }
 
+export async function updateProfile(data) {
+  return apiRequest("/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify(data)
+  });
+}
+
 export function dashboardForRole(role) {
   if (role === "owner") return "/owner";
   if (role === "admin") return "/admin";

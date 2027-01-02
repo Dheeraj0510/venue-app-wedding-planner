@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Calendar, CheckCircle2, Clock, Send, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { getCurrentUser } from "../../lib/api";
-import { createCustomerEnquiry } from "../../lib/venuesApi";
+import { createCustomerEnquiry, getEventTypes } from "../../lib/venuesApi";
 
 const SLOT_LABELS = {
   full: "Full day",
@@ -31,18 +31,21 @@ export default function EnquiryModal({
   venue,
   halls = [],
   selectedDate,
-  selectedSlot
+  selectedSlot,
+  locationParams = {},
+  defaultEventType = ""
 }) {
   const [user, setUser] = useState(undefined);
   const [hallId, setHallId] = useState("");
   const [slot, setSlot] = useState(selectedSlot || "full");
-  const [eventType, setEventType] = useState("wedding");
+  const [eventType, setEventType] = useState(defaultEventType || "wedding");
   const [guestCount, setGuestCount] = useState("250");
   const [budget, setBudget] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sentEnquiry, setSentEnquiry] = useState(null);
+  const [eventTypes, setEventTypes] = useState([]);
 
   useEffect(() => {
     setSlot(selectedSlot || "full");
@@ -54,6 +57,15 @@ export default function EnquiryModal({
     setSentEnquiry(null);
     document.body.style.overflow = "hidden";
 
+    // Fetch event types from API
+    getEventTypes(locationParams)
+      .then((res) => {
+        if (res.success && res.data?.eventTypes) {
+          setEventTypes(res.data.eventTypes);
+        }
+      })
+      .catch(() => {});
+
     getCurrentUser()
       .then((res) => setUser(res.user || null))
       .catch(() => setUser(null));
@@ -61,6 +73,13 @@ export default function EnquiryModal({
     return () => {
       document.body.style.overflow = "";
     };
+  }, [isOpen, locationParams]);
+
+  // Default event type from URL if available (e.g., /events/wedding -> wedding)
+  useEffect(() => {
+    if (!isOpen) return;
+    // We could pass the default event type from the parent component
+    // For now, the default is "wedding" but it could be enhanced
   }, [isOpen]);
 
   if (!isOpen || !venue) return null;
@@ -236,10 +255,20 @@ export default function EnquiryModal({
                   onChange={(e) => setEventType(e.target.value)}
                   className="w-full rounded-xl border border-[#DFDBD0] bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald"
                 >
-                  <option value="wedding">Wedding</option>
-                  <option value="reception">Reception</option>
-                  <option value="engagement">Engagement</option>
-                  <option value="other">Other celebration</option>
+                  {eventTypes.length > 0 ? (
+                    eventTypes.map((et) => (
+                      <option key={et.slug} value={et.slug}>
+                        {et.name}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="wedding">Wedding</option>
+                      <option value="reception">Reception</option>
+                      <option value="engagement">Engagement</option>
+                      <option value="other">Other celebration</option>
+                    </>
+                  )}
                 </select>
               </label>
 

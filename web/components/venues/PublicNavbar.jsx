@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Scale,
   Sparkles,
+  UserRound,
   X
 } from "lucide-react";
 import { getCurrentUser, dashboardForRole } from "../../lib/api";
@@ -58,7 +59,9 @@ export default function PublicNavbar() {
   const [planOpen, setPlanOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const accountRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -75,12 +78,16 @@ export default function PublicNavbar() {
   useEffect(() => {
     setPlanOpen(false);
     setMobileOpen(false);
+    setAccountOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     function handleOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setPlanOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(event.target)) {
+        setAccountOpen(false);
       }
     }
     document.addEventListener("mousedown", handleOutside);
@@ -184,13 +191,47 @@ export default function PublicNavbar() {
           </Link>
 
           {user ? (
-            <Link
-              href={accountHref}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-light"
-            >
-              {user.role === "customer" ? <MessageSquare size={14} /> : <LayoutDashboard size={14} />}
-              {user.role === "customer" ? "My Enquiries" : `${user.role} Studio`}
-            </Link>
+            user.role === "customer" ? (
+              <div className="relative" ref={accountRef}>
+                <button
+                  type="button"
+                  aria-expanded={accountOpen}
+                  onClick={() => setAccountOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-light"
+                >
+                  <MessageSquare size={14} />
+                  My Enquiries
+                  <ChevronDown size={12} className={accountOpen ? "rotate-180" : ""} />
+                </button>
+
+                {accountOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-48 rounded-2xl border border-[#E5E0D5] bg-white p-2 shadow-card">
+                    <Link
+                      href="/customer/enquiries"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink transition hover:bg-[#FAF6EF]"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <MessageSquare size={16} /> My Enquiries
+                    </Link>
+                    <Link
+                      href="/customer/profile"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink transition hover:bg-[#FAF6EF]"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <UserRound size={16} /> Profile
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href={accountHref}
+                className="inline-flex items-center gap-2 rounded-full bg-emerald px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-light"
+              >
+                <LayoutDashboard size={14} />
+                {user.role} Studio
+              </Link>
+            )
           ) : (
             <div className="flex items-center gap-2">
               <Link
@@ -266,12 +307,29 @@ export default function PublicNavbar() {
 
             <div className="border-t border-[#EFECE4] pt-3">
               {user ? (
-                <Link
-                  href={accountHref}
-                  className="block rounded-xl bg-emerald px-4 py-3 text-center text-sm font-semibold text-white"
-                >
-                  {user.role === "customer" ? "My Enquiries" : `Open ${user.role} dashboard`}
-                </Link>
+                user.role === "customer" ? (
+                  <div className="space-y-2">
+                    <Link
+                      href="/customer/enquiries"
+                      className="block rounded-xl bg-emerald px-4 py-3 text-center text-sm font-semibold text-white"
+                    >
+                      My Enquiries
+                    </Link>
+                    <Link
+                      href="/customer/profile"
+                      className="block rounded-xl border border-[#DFDBD0] px-4 py-3 text-center text-sm font-semibold text-ink hover:border-emerald hover:text-emerald"
+                    >
+                      Profile
+                    </Link>
+                  </div>
+                ) : (
+                  <Link
+                    href={accountHref}
+                    className="block rounded-xl bg-emerald px-4 py-3 text-center text-sm font-semibold text-white"
+                  >
+                    Open {user.role} dashboard
+                  </Link>
+                )
               ) : (
                 <div className="grid grid-cols-2 gap-2.5">
                   <Link

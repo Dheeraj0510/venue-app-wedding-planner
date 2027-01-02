@@ -26,10 +26,12 @@ import {
 import PublicNavbar from "../components/venues/PublicNavbar";
 import PublicFooter from "../components/venues/PublicFooter";
 import VenueCard from "../components/venues/VenueCard";
+import EventTypeCard from "../components/venues/EventTypeCard";
 import {
   getPublicCategories,
   getPublicCities,
-  searchVenues
+  searchVenues,
+  getEventTypes
 } from "../lib/venuesApi";
 import { getNextMuhurtham, getTodayIndiaYmd } from "../lib/muhurthamDates";
 import { useShortlist } from "../lib/shortlist";
@@ -63,20 +65,24 @@ export default function HomePage() {
   const [featuredVenues, setFeaturedVenues] = useState([]);
   const [cities, setCities] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [eventTypes, setEventTypes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [location, setLocation] = useState({ city: "", lat: "", lng: "", radiusKm: "" });
 
   useEffect(() => {
     let active = true;
     Promise.all([
       searchVenues({ sort: "featured", limit: 6 }).catch(() => ({ data: { venues: [] } })),
       getPublicCities().catch(() => ({ cities: [] })),
-      getPublicCategories().catch(() => ({ categories: [] }))
+      getPublicCategories().catch(() => ({ categories: [] })),
+      getEventTypes({ city: location.city, lat: location.lat || null, lng: location.lng || null, radiusKm: location.radiusKm || null }).catch(() => ({ data: { eventTypes: [] } }))
     ])
-      .then(([venuesRes, citiesRes, catsRes]) => {
+      .then(([venuesRes, citiesRes, catsRes, eventTypesRes]) => {
         if (!active) return;
         setFeaturedVenues(venuesRes?.data?.venues || []);
         setCities(citiesRes?.cities || []);
         setCategories(catsRes?.categories || []);
+        setEventTypes(eventTypesRes?.data?.eventTypes || []);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -85,7 +91,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [location]);
 
   function handleHeroSearch(event) {
     event.preventDefault();
@@ -119,10 +125,10 @@ export default function HomePage() {
                 Halls for every celebration
               </span>
               <h1 className="mt-5 font-display text-4xl leading-[1.1] text-emerald sm:text-6xl">
-                The right hall for every celebration.
+                Find a venue for your event.
               </h1>
               <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted">
-                Wedding, reception, engagement, and banquet spaces listed directly by venue owners.
+                Weddings, birthdays, conferences, and celebrations — spaces listed directly by venue owners.
                 Compare verified photos, guest capacity, and live dates, then send a free enquiry.
               </p>
             </motion.div>
@@ -241,6 +247,48 @@ export default function HomePage() {
                   <Icon size={16} className="shrink-0 text-emerald" />
                   <span>{text}</span>
                 </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Browse by event */}
+        <section className="mx-auto max-w-6xl px-5 pt-16 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                Browse by event
+              </p>
+              <h2 className="mt-2 font-display text-3xl text-emerald">
+                What's the occasion?
+              </h2>
+            </div>
+            <Link
+              href="/events"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald hover:underline"
+            >
+              All event types <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          <div className="mt-6 overflow-x-auto pb-4 -mx-5 px-5 sm:mx-0 sm:px-0">
+            <div className="flex gap-3.5 min-w-max sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:min-w-0">
+              {(eventTypes.length > 0
+                ? eventTypes
+                : [
+                    { slug: "wedding", name: "Wedding", icon: "Heart", venueCount: 0 },
+                    { slug: "birthday", name: "Birthday", icon: "Cake", venueCount: 0 },
+                    { slug: "engagement", name: "Engagement", icon: "Ring", venueCount: 0 },
+                    { slug: "party", name: "Party", icon: "Music", venueCount: 0 },
+                    { slug: "reception", name: "Reception", icon: "GlassWater", venueCount: 0 },
+                    { slug: "conference", name: "Conference", icon: "Mic", venueCount: 0 }
+                  ]
+              ).map((eventType) => (
+                <EventTypeCard
+                  key={eventType.slug}
+                  eventType={eventType}
+                  href={`/events/${eventType.slug}?${new URLSearchParams(location).toString()}`}
+                />
               ))}
             </div>
           </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, LocateFixed, SlidersHorizontal, X } from "lucide-react";
 import { AMENITY_OPTIONS } from "../../lib/constants";
 import { getTodayIndiaYmd } from "../../lib/muhurthamDates";
+import { EVENT_TYPES } from "../../mock/eventTypes";
 
 const SLOT_OPTIONS = [
   { value: "full", label: "Full day" },
@@ -11,10 +12,17 @@ const SLOT_OPTIONS = [
   { value: "evening", label: "Evening" }
 ];
 
+// Event type options for the filter
+const EVENT_TYPE_OPTIONS = EVENT_TYPES.map((et) => ({
+  value: et.slug,
+  label: et.name
+}));
+
 export default function FilterBar({
   filters,
   categories = [],
   cities = [],
+  eventTypes = [],
   onFiltersChange,
   onUseMyLocation,
   locating = false
@@ -26,6 +34,10 @@ export default function FilterBar({
     ? filters.amenities.split(",").map((a) => a.trim()).filter(Boolean)
     : [];
 
+  const selectedEventTypes = filters.eventType
+    ? filters.eventType.split(",").map((a) => a.trim()).filter(Boolean)
+    : [];
+
   function toggleAmenity(amenity) {
     const exists = selectedAmenities.includes(amenity);
     const next = exists
@@ -34,13 +46,22 @@ export default function FilterBar({
     onFiltersChange({ amenities: next.join(",") });
   }
 
+  function toggleEventType(eventType) {
+    const exists = selectedEventTypes.includes(eventType);
+    const next = exists
+      ? selectedEventTypes.filter((item) => item !== eventType)
+      : [...selectedEventTypes, eventType];
+    onFiltersChange({ eventType: next.join(",") });
+  }
+
   const extraActiveCount = [
     filters.category,
     filters.indoorOutdoor,
     filters.minCapacity,
     filters.maxPrice,
     filters.pincode,
-    selectedAmenities.length > 0 ? "amenities" : ""
+    selectedAmenities.length > 0 ? "amenities" : "",
+    selectedEventTypes.length > 0 ? "eventType" : ""
   ].filter(Boolean).length;
 
   return (
@@ -228,6 +249,54 @@ export default function FilterBar({
                 <option value="price">Price: low to high</option>
               </select>
             </label>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-semibold text-ink">Event type</span>
+              {selectedEventTypes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onFiltersChange({ eventType: "" })}
+                  className="inline-flex items-center gap-1 text-xs text-muted hover:text-emerald"
+                >
+                  <X size={12} /> Clear event types
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {EVENT_TYPE_OPTIONS.map((opt) => {
+                const active = selectedEventTypes.includes(opt.value);
+                // Get venue count for this event type if available
+                const eventTypeData = eventTypes.find((et) => et.slug === opt.value);
+                const count = eventTypeData?.venueCount ?? 0;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => toggleEventType(opt.value)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? "border-emerald bg-emerald-pale text-emerald"
+                        : "border-[#DFDBD0] bg-[#FAF8F3] text-muted hover:border-emerald hover:text-ink"
+                    }`}
+                  >
+                    {active && <Check size={12} />}
+                    {opt.label}
+                    {count > 0 && !active && (
+                      <span className="ml-1 rounded-full bg-emerald-pale px-1.5 py-0.5 text-[10px] font-semibold text-emerald">
+                        {count}
+                      </span>
+                    )}
+                    {count === 0 && !active && (
+                      <span className="ml-1 rounded-full bg-[#F5F0E8] px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                        0
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>
